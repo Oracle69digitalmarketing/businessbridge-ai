@@ -1,0 +1,72 @@
+{
+  "employee": {
+    "leave policy": [
+      "Employees can request leave up to 5 days in advance through the internal portal.",
+      "Leave requests require manager approval at least 48 hours before the start date.",
+      "Unused leave does not roll over to the next calendar year.",
+      "Emergency leave of up to 3 days is available with same-day notification to your supervisor."
+    ],
+    "vacation policy": [
+      "Full-time employees receive 15 days of paid vacation annually.",
+      "Vacation must be planned and approved at least 2 weeks in advance.",
+      "Senior staff (5+ years) receive 20 days of paid vacation annually.",
+      "Vacation requests during peak periods may be subject to deferral."
+    ],
+    "work hours": [
+      "Standard office hours are 9:00 AM to 5:00 PM, Monday through Friday.",
+      "Flexible start times are available between 8:00 AM and 10:00 AM.",
+      "Remote work options are available with prior approval from your manager.",
+      "Overtime must be pre-approved and is tracked in the timesheet system."
+    ],
+    "onboarding": [
+      "New hires complete a 4-week onboarding program.",
+      "Week 1 covers company policies, benefits, and safety training.",
+      "Week 2 includes role-specific training and team introductions.",
+      "Weeks 3-4 feature mentorship sessions and performance check-ins."
+    ],
+    "expense reimbursement": [
+      "Business expenses require receipts and pre-approval from your manager.",
+      "Reimbursement requests are processed within 10 business days.",
+      "Personal expenses are not eligible for reimbursement.",
+      "Travel expenses follow the standard per-diem rates published annually."
+    ]
+  },
+  "customer": {
+    "opening hours": [
+      "Monday to Friday: 9:00 AM - 6:00 PM",
+      "Saturday: 10:00 AM - 4:00 PM",
+      "Sunday: Closed",
+      "Public holidays: Closed"
+    ],
+    "products": [
+      "Product A - Premium software suite, $49/month per user",
+      "Product B - Basic software suite, $29/month per user",
+      "Product C - Enterprise solution, custom pricing available"
+    ],
+    "delivery policy": [
+      "Standard delivery takes 5-7 business days",
+      "Express delivery available in 2-3 business days for $15",
+      "Free shipping on orders over $100",
+      "International shipping available with additional fees"
+    ],
+    "return policy": [
+      "30-day return window for unopened products in original packaging",
+      "Opened software products are non-refundable but eligible for exchange",
+      "Return shipping costs are covered if the return is due to our error",
+      "Refunds are processed within 7-10 business days after receipt"
+    ],
+    "support info": [
+      "Email support: support@businessbridge.ai - responds within 24 hours",
+      "Phone support: +1-555-BRIDGE (available Mon-Fri 9AM-5PM)",
+      "Live chat: Available on the website during business hours",
+      "FAQ portal: faq.businessbridge.ai for self-service answers"
+    ],
+    "faq": [
+      "What are your opening hours? - Monday to Friday: 9AM-6PM, Saturday: 10AM-4PM, Sunday and public holidays closed",
+      "How do I reset my password? - Use the 'Forgot Password' link on the login page or contact support",
+      "Do you offer free trials? - Yes, 14-day free trials are available for all products",
+      "What payment methods do you accept? - Credit cards, PayPal, and bank transfer",
+      "Can I upgrade my subscription? - Yes, upgrades are prorated and effective immediately"
+    ]
+  }
+}

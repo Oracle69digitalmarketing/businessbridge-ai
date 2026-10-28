@@ -1,0 +1,278 @@
+:root {
+  --primary: #1a7a2e;
+  --primary-light: #38a84c;
+  --secondary: #2c3e50;
+  --accent: #f39c12;
+  --background: #f4f7f6;
+  --surface: #ffffff;
+  --text: #2c3e50;
+  --text-light: #7f8c8d;
+  --error: #e74c3c;
+  --success: #27ae60;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background-color: var(--background);
+  color: var(--text);
+  line-height: 1.5;
+}
+
+a { text-decoration: none; color: inherit; }
+
+img { max-width: 100%; height: auto; }
+
+/* Layout */
+main {
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+/* Header */
+header {
+  text-align: center;
+  padding: 30px 20px;
+}
+
+.logo {
+  font-size: 28px;
+  font-weight: bold;
+  color: var(--primary);
+  margin-bottom: 8px;
+  display: block;
+}
+
+.tagline {
+  color: var(--text-light);
+  font-size: 14px;
+}
+
+/* Mode selector */
+.mode-selector {
+  background: var(--surface);
+  padding: 20px;
+  border-radius: 12px;
+  margin: 20px 0;
+  border: 1px solid #e0e0e0;
+}
+
+.mode-selector h2 {
+  margin-bottom: 15px;
+  color: var(--secondary);
+  font-size: 18px;
+}
+
+.mode-btn {
+  display: inline-block;
+  padding: 10px 20px;
+  margin: 5px;
+  border: 2px solid var(--primary);
+  border-radius: 25px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.2s ease;
+  color: var(--primary);
+}
+
+.mode-btn:hover {
+  background: var(--primary);
+  color: var(--surface);
+}
+
+.mode-btn.active {
+  background: var(--primary);
+  color: var(--surface);
+}
+
+/* Chat container */
+#chat-container {
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 20px;
+  margin: 20px 0;
+  min-height: 300px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+#messages {
+  flex: 1;
+  overflow-y: auto;
+  padding-right: 10px;
+}
+
+.message {
+  margin-bottom: 15px;
+  max-width: 85%;
+}
+
+.message.user {
+  margin-left: auto;
+  text-align: right;
+}
+
+.message.assistant {
+  margin-right: auto;
+}
+
+.message-content {
+  padding: 12px 16px;
+  border-radius: 18px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.message.user .message-content {
+  background: var(--primary);
+  color: var(--surface);
+}
+
+.message.assistant .message-content {
+  background: var(--background);
+  color: var(--text);
+}
+
+.suggested-questions {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.suggested-questions button {
+  padding: 8px 14px;
+  background: transparent;
+  border: 1px solid var(--primary);
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--primary);
+  background: none;
+  white-space: nowrap;
+}
+
+.suggested-questions button:hover {
+  background: var(--primary);
+  color: var(--surface);
+}
+
+/* Input area */
+.input-area {
+  display: flex;
+  gap: 10px;
+  padding-top: 15px;
+  position: relative;
+}
+
+.input-area input {
+  flex: 1;
+  padding: 10px 14px;
+  border: 2px solid #e0e0e0;
+  border-radius: 25px;
+  font-size: 14px;
+  outline: none;
+}
+
+.input-area input:focus {
+  border-color: var(--primary);
+}
+
+.input-area button {
+  padding: 0 20px;
+  background: var(--primary);
+  color: var(--surface);
+  border: none;
+  border-radius: 25px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  transition: background 0.2s ease;
+}
+
+.input-area button:hover:not(:disabled) {
+  background: var(--primary-light);
+}
+
+.input-area button:disabled {
+  background: #cccccc;
+  cursor: not-allowed;
+}
+
+/* Loading state */
+.input-area.loading {
+  opacity: 0.7;
+}
+
+.input-area.loading::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 70px;
+  width: 20px;
+  height: 20px;
+  margin-top: -10px;
+  border: 2px solid var(--primary);
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Clear button */
+#clear-btn {
+  width: 100%;
+  padding: 10px;
+  margin: 15px 0;
+  background: #e8e8e8;
+  color: var(--text);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+#clear-btn:hover {
+  background: #d4d4d4;
+}
+
+/* Footer */
+footer {
+  text-align: center;
+  padding: 20px;
+  color: var(--text-light);
+  font-size: 12px;
+  border-top: 1px solid #e0e0e0;
+  margin-top: 20px;
+}
+
+/* Responsive */
+@media (max-width: 480px) {
+  .mode-btn {
+    width: 100%;
+    margin: 5px 0;
+  }
+
+  .message {
+    max-width: 90%;
+  }
+
+  .input-area {
+    flex-direction: column;
+  }
+
+  .input-area button {
+    width: 100%;
+  }
+}

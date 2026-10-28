@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BusinessBridge AI</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main>
+    <header>
+      <div class="logo">BusinessBridge AI</div>
+      <p class="tagline">Your AI-powered business assistant</p>
+    </header>
+
+    <section class="mode-selector">
+      <h2>Select Mode</h2>
+      <button class="mode-btn employee-mode" data-mode="employee" type="button">Employee Assistant</button>
+      <button class="mode-btn customer-mode" data-mode="customer" type="button">Customer Assistant</button>
+    </section>
+
+    <div id="chat-container">
+      <div id="messages"></div>
+      <div id="suggested-questions" class="suggested-questions"></div>
+    </div>
+
+    <div class="input-area">
+      <input type="text" id="user-input" placeholder="Type your question..." autocomplete="off">
+      <button id="send-btn" type="button">Send</button>
+    </div>
+
+    <button id="clear-btn" type="button">Clear Conversation</button>
+
+    <footer>
+      <p>
+        Powered by Groq API for AI-assisted business responses.
+        Answers are grounded in local business knowledge when available.
+      </p>
+    </footer>
+    <script>
+      // Set the backend API base URL here after deploying the backend to Render.
+      // Leave as null to use the default local development URL (http://127.0.0.1:8000).
+      // Example: window.API_BASE_URL = 'https://your-backend.onrender.com';
+      window.API_BASE_URL = null;
+    </script>
+    <script type="module" src="app.js"></script>
+  </main>
+</body>
+</html>
