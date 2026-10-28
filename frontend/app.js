@@ -150,7 +150,27 @@ async function handleSend() {
     });
 
     if (!resp.ok) {
-      throw new Error(`HTTP ${resp.status}: ${resp.statusText}`);
+      // Employee-mode auth failures (401/403) carry a clear JSON message.
+      // The frontend never sends credentials; it only surfaces the reason.
+      let userMessage = null;
+      if (resp.status === 401 || resp.status === 403) {
+        try {
+          const body = await resp.json();
+          if (body && (body.answer || body.detail)) {
+            userMessage = body.answer || body.detail;
+          }
+        } catch (parseErr) {
+          // Non-JSON error body; fall through to the default message below.
+        }
+        if (!userMessage) {
+          userMessage = resp.status === 401
+            ? 'Employee mode requires valid credentials.'
+            : 'Employee mode is currently unavailable.';
+        }
+      }
+      const httpErr = new Error(`HTTP ${resp.status}: ${resp.statusText}`);
+      httpErr.userMessage = userMessage;
+      throw httpErr;
     }
 
     const data = await resp.json();
@@ -159,6 +179,8 @@ async function handleSend() {
     console.error('Request failed:', err);
     if (err instanceof TypeError && err.message.includes('fetch')) {
       showError(`Cannot connect to backend at ${API_BASE_URL}. Is the server running?`);
+    } else if (err.userMessage) {
+      showError(err.userMessage);
     } else {
       showError('Failed to get an answer. Please try again.');
     }
@@ -190,7 +212,7 @@ function renderSuggestedQuestions(mode) {
 
   questions.forEach(topic => {
     const answers = knowledge[topic];
-    if (answers && answers.length > 0) {
+    if (Array.isArray(answers)) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.textContent = getDisplayQuestion(topic);

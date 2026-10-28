@@ -1,0 +1,34 @@
+{
+  "employee": {
+    "leave policy": [
+      "Employees can request leave up to 5 days in advance through the internal portal.",
+      "Leave requests require manager approval at least 48 hours before the start date.",
+      "Unused leave does not roll over to the next calendar year.",
+      "Emergency leave of up to 3 days is available with same-day notification to your supervisor."
+    ],
+    "vacation policy": [
+      "Full-time employees receive 15 days of paid vacation annually.",
+      "Vacation must be planned and approved at least 2 weeks in advance.",
+      "Senior staff (5+ years) receive 20 days of paid vacation annually.",
+      "Vacation requests during peak periods may be subject to deferral."
+    ],
+    "work hours": [
+      "Standard office hours are 9:00 AM to 5:00 PM, Monday through Friday.",
+      "Flexible start times are available between 8:00 AM and 10:00 AM.",
+      "Remote work options are available with prior approval from your manager.",
+      "Overtime must be pre-approved and is tracked in the timesheet system."
+    ],
+    "onboarding": [
+      "New hires complete a 4-week onboarding program.",
+      "Week 1 covers company policies, benefits, and safety training.",
+      "Week 2 includes role-specific training and team introductions.",
+      "Weeks 3-4 feature mentorship sessions and performance check-ins."
+    ],
+    "expense reimbursement": [
+      "Business expenses require receipts and pre-approval from your manager.",
+      "Reimbursement requests are processed within 10 business days.",
+      "Personal expenses are not eligible for reimbursement.",
+      "Travel expenses follow the standard per-diem rates published annually."
+    ]
+  }
+}

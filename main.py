@@ -1,8 +1,9 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Header
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 import json
 import os
+import secrets
 from typing import Optional, Dict, Any, Tuple
 from dotenv import load_dotenv
 
@@ -15,6 +16,25 @@ try:
     HAS_GROQ = True
 except ImportError:
     HAS_GROQ = False
+
+
+def load_employee_knowledge(path: str) -> dict:
+    """Load employee-only knowledge from a file outside the static publish dir.
+
+    Returns {} on any error (missing file, bad JSON, wrong shape) so the
+    server still starts and employee mode simply has no local answers.
+    """
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, json.JSONDecodeError, UnicodeDecodeError):
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    employee = data.get("employee")
+    if not isinstance(employee, dict):
+        return {}
+    return employee
 
 
 def get_application() -> FastAPI:
@@ -43,7 +63,7 @@ def get_application() -> FastAPI:
         allow_origins=origins,
         allow_credentials=False,
         allow_methods=["POST", "GET"],
-        allow_headers=["Content-Type"],
+        allow_headers=["Content-Type", "X-Employee-Token"],
     )
 
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -52,12 +72,25 @@ def get_application() -> FastAPI:
     with open(os.path.join(BASE_DIR, "frontend", "sample-business.json")) as f:
         business_data = json.load(f)
 
+    # Employee-only knowledge lives outside the static publish dir so it is
+    # never publicly downloadable. The backend assigns it server-side; any
+    # employee data in the public file is ignored/overwritten.
+    employee_knowledge = load_employee_knowledge(
+        os.path.join(BASE_DIR, "knowledge", "employee-business.json")
+    )
+    business_data["employee"] = employee_knowledge
+
     # ── Configuration ──────────────────────────────────────────────────
 
     # Load configuration from environment variables
     # These can be set via a .env file or the environment
     groq_api_key: Optional[str] = os.environ.get("GROQ_API_KEY")
     groq_model: str = os.environ.get("GROQ_MODEL", "openai/gpt-oss-20b")
+
+    # Shared secret required in the X-Employee-Token header for employee mode.
+    # Read ONLY from the environment - never hardcoded, never sent to the frontend.
+    # Fail closed: empty/missing token disables employee mode entirely.
+    employee_access_token: str = os.environ.get("EMPLOYEE_ACCESS_TOKEN", "")
 
     # Track whether Groq is configured
     groq_configured = bool(groq_api_key and HAS_GROQ)
@@ -216,17 +249,56 @@ Please provide a helpful answer based on the business knowledge above. If the kn
     # ── FastAPI routes ──────────────────────────────────────────────────
 
     @app.post("/ask")
-    async def ask(data: dict):
+    async def ask(
+        data: dict,
+        x_employee_token: Optional[str] = Header(default=None),
+    ):
         """Answer a question based on the selected mode.
 
         - mode: "employee" or "customer" (required)
         - message: non-empty string (required)
+        - X-Employee-Token header: REQUIRED for mode="employee"
         - Returns answer grounded in the appropriate knowledge base.
         - Server-side mode enforcement: customer mode never searches employee knowledge.
+        - Employee mode is gated by a shared secret (EMPLOYEE_ACCESS_TOKEN env var).
+          Fail closed: if the env var is unset/empty, employee mode is rejected.
+          The mode parameter itself is NOT authentication.
         """
         try:
             message = data.get("message", "")
             mode = data.get("mode", "customer")
+
+            # Validate mode
+            if mode not in ("employee", "customer"):
+                mode = "customer"
+
+            # ── Employee-mode access control (fail closed) ────────────
+            # Checked before any knowledge lookup or message processing.
+            if mode == "employee":
+                if not employee_access_token:
+                    # No token configured on the backend: deny everyone.
+                    return JSONResponse(
+                        status_code=403,
+                        content={
+                            "detail": "Employee mode is disabled on this deployment.",
+                            "answer": "Employee mode is currently unavailable.",
+                            "mode": "employee",
+                        },
+                    )
+                provided = x_employee_token or ""
+                # Constant-time comparison; encode to bytes so non-ASCII
+                # header values cannot raise during comparison.
+                if not provided or not secrets.compare_digest(
+                    provided.encode("utf-8"), employee_access_token.encode("utf-8")
+                ):
+                    return JSONResponse(
+                        status_code=401,
+                        content={
+                            "detail": "Missing or invalid employee credentials.",
+                            "answer": "Employee mode requires valid credentials.",
+                            "mode": "employee",
+                        },
+                    )
 
             # Validate message is a non-empty string
             if not isinstance(message, str) or not message.strip():
@@ -234,10 +306,6 @@ Please provide a helpful answer based on the business knowledge above. If the kn
                     status_code=200,
                     content={"answer": "Please enter a question.", "mode": mode},
                 )
-
-            # Validate mode
-            if mode not in ("employee", "customer"):
-                mode = "customer"
 
             # Server-side mode enforcement:
             # Select only the knowledge permitted for this mode BEFORE constructing

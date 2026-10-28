@@ -16,12 +16,13 @@ This is a general-purpose business concept built as a capstone project for the 3
 
 - **Two selectable modes**: Employee Assistant and Customer Assistant with persistent mode selection
 - **Server-side API**: Python FastAPI backend with mode enforcement
-- **Local knowledge lookup**: Answers grounded in fictional sample data (`sample-business.json`), not external AI models (known as "sample knowledge")
+- **Local knowledge lookup**: Answers grounded in fictional sample data (customer knowledge from `frontend/sample-business.json`, employee knowledge from `knowledge/employee-business.json`), not external AI models (known as "sample knowledge")
 - **Suggested questions**: Tap to quickly ask common questions (mode-specific)
 - **Clear conversation**: Remove all chat history with one button
 - **Responsive design**: Works on mobile phones, tablets, and desktops
 - **Input validation**: Empty questions are handled gracefully
-- **Mode isolation**: Customer Assistant never exposes employee-only information (enforced server-side)
+- **Mode isolation**: Customer Assistant never exposes employee-only information (enforced server-side); this separates knowledge *by mode* but does not authenticate the caller
+- **Employee-mode gate**: `/ask` requires an `X-Employee-Token` header matching the backend's `EMPLOYEE_ACCESS_TOKEN` environment variable for `mode: "employee"`; fail closed (denied when the variable is unset or empty), constant-time comparison via `secrets.compare_digest`
 - **CORS configuration**: Backend configured for `http://localhost:8080` only; unrestricted origins disabled
 - **Transparency notice**: Clearly explains prototype uses sample information
 - **Accessible design**: Semantic HTML, appropriate contrast, mobile-friendly touch targets
@@ -41,6 +42,18 @@ convenience feature for switching between employee and customer perspectives. A 
 skilled user could modify the browser HTML to select a different mode. The server-side
 knowledge selection function is the actual access control point.
 
+**Employee-mode protection (temporary)**: the `/ask` endpoint now rejects `mode: "employee"`
+requests unless they carry an `X-Employee-Token` header that matches the backend's
+`EMPLOYEE_ACCESS_TOKEN` environment variable. Missing/empty variable or missing/wrong header
+means denial (`403` when no token is configured on the server, `401` for missing/invalid
+credentials) with no employee knowledge in the response. Comparison uses
+`secrets.compare_digest` (constant time). **The mode selector and `mode` parameter remain
+NOT authentication** — they only choose which knowledge base is searched; the header is the
+actual gate. Because the public frontend does **not** embed any token, employee mode is
+effectively **unavailable in the public deployment** until a proper authenticated sign-in
+flow exists; the UI will show a clear "Employee mode requires valid credentials" /
+"Employee mode is currently unavailable" message. See "Current Limitations".
+
 ## Project Structure
 
 ```
@@ -49,17 +62,22 @@ businessbridge-ai/
 │   ├── index.html            # Main HTML file with structure and markup
 │   ├── styles.css            # CSS styling with responsive design and accessible colours
 │   ├── app.js                # JavaScript logic for mode switching, chat handling, and API calls
-│   └── sample-business.json  # Fictional demonstration data (employee and customer knowledge bases)
+│   └── sample-business.json  # Customer knowledge + empty employee topic keys (no answers)
 ├── main.py                   # FastAPI backend
 ├── requirements.txt          # Python dependencies
 ├── .env.example              # Placeholder environment variables (commit this file)
 ├── .gitignore                # Git ignore rules
-├── knowledge/                # Directory for additional knowledge files (currently empty)
+├── knowledge/                # Backend-only knowledge (not published by the static site)
+│   └── employee-business.json  # Employee knowledge (leave, vacation, hours, onboarding, expenses)
 └── tests/                    # Directory for test files
 ```
 
-The `frontend/` directory is a self-contained static site. The backend (`main.py`) also reads
-`frontend/sample-business.json` for its local knowledge base, so keep that file in place.
+The `frontend/` directory is a self-contained static site. The backend (`main.py`) reads
+`frontend/sample-business.json` for customer knowledge, and loads employee knowledge from
+`knowledge/employee-business.json`. The `knowledge/` directory sits **outside** the static
+publish directory, so employee answers are never downloadable as static files. The public
+`frontend/sample-business.json` keeps the employee topic *keys* (for UI schema stability)
+but their answer arrays are empty.
 
 ## How to Run the Prototype and API Locally
 
@@ -87,9 +105,35 @@ GROQ_MODEL=openai/gpt-oss-20b
 - **GROQ_API_KEY**: Get your free API key from [Groq Console](https://console.groq.com/)
 - **GROQ_MODEL**: The model name to use for generation. `openai/gpt-oss-20b` is the default.
 
-> **Important**: Never commit a `.env` file with real API keys. The `.env` file is excluded from
-> Git (see `.gitignore`). The `.env.example` file contains placeholder values only and is safe
-> to commit.
+Then, optionally, enable employee mode by adding a strong random secret to `.env`:
+
+```
+EMPLOYEE_ACCESS_TOKEN=
+```
+
+- **EMPLOYEE_ACCESS_TOKEN** (optional, backend only): Shared secret required in the
+  `X-Employee-Token` header for every `/ask` request with `mode: "employee"`.
+  - **Leave it unset or empty (the default) to keep employee mode disabled — the backend
+    fails closed and rejects all employee-mode requests with `403`.**
+  - To enable it locally, generate a long random value on your own machine, e.g.
+    `python3 -c "import secrets; print(secrets.token_urlsafe(32))"`, and paste it into your
+    **local, git-ignored** `.env` only.
+  - **Never** commit this value, never put it in frontend code, and never paste it into
+    issues, logs, or chat. `.env` is git-ignored for exactly this reason.
+
+To test employee mode locally with the token set (do not use this pattern in the public
+frontend — the token must stay server-side/distribution-controlled):
+
+```bash
+curl -s http://127.0.0.1:8000/ask \
+  -H "Content-Type: application/json" \
+  -H "X-Employee-Token: $EMPLOYEE_ACCESS_TOKEN" \
+  -d '{"message": "How do I request leave?", "mode": "employee"}'
+```
+
+> **Important**: Never commit a `.env` file with real API keys or tokens. The `.env` file is
+> excluded from Git (see `.gitignore`). The `.env.example` file contains placeholder values
+> only and is safe to commit.
 
 ### 3. Start the FastAPI backend
 
@@ -194,9 +238,30 @@ python3 -m pytest tests/
 
 ## Current Limitations
 
+- **Employee mode uses a shared-secret header, not real authentication (temporary
+  protection)**: `/ask` now requires `X-Employee-Token` to match the backend's
+  `EMPLOYEE_ACCESS_TOKEN` env var for `mode: "employee"`, compared with
+  `secrets.compare_digest`, and **fails closed** (`403`) when the variable is unset or
+  empty; missing/wrong header returns `401` with no employee knowledge
+  (see `test_employee_mode_denied_*` in `tests/backend_tests.py`). Remaining limitations:
+  - The mode selector and `mode` parameter are still **not** authentication — the header is
+    the only gate.
+  - The public frontend deliberately contains **no** token (enforced by
+    `test_public_frontend_contains_no_employee_knowledge_or_token`), so **employee mode is
+    unavailable in the public deployment**; users see a clear "credentials/unavailable"
+    message. Enabling it requires an authenticated sign-in flow that does not exist yet.
+  - One shared static secret for all employees: no per-user identity, no expiry, no
+    revocation, no audit trail. Anyone who obtains the token can use it until it is rotated.
+  - The token protects data in transit only over HTTPS and only as far as the secret stays
+    secret — it is not a substitute for user login.
+  - Until a real authenticated access flow exists, **do not place real confidential employee
+    information in the knowledge base.**
 - **No real LLM integration by default**: This prototype uses static local knowledge lookup
-  (`sample-business.json`) as the primary answer source. Groq integration is optional.
-- **No live company data**: All information is from fictional sample data (`sample-business.json`)
+  (`sample-business.json` and `knowledge/employee-business.json`) as the primary answer source.
+  Groq integration is optional.
+- **No live company data**: All information is from fictional sample data
+- **Knowledge files are read once at startup**: Changes to knowledge files require a backend
+  restart to take effect
 - **Basic keyword matching**: Answers are found by matching message words against knowledge topics
   — not semantic understanding
 - **Single answer per question**: Only the best-matching answer is returned (first match with
@@ -209,6 +274,9 @@ python3 -m pytest tests/
 
 ## Future Improvements
 
+- **Proper employee authentication**: Replace the shared-secret header with real per-user
+  sign-in (accounts, sessions/JWT, HTTPS-only cookies) so employee mode can be enabled
+  safely in the public deployment
 - **Groq API integration**: Configure via `GROQ_API_KEY` and `GROQ_MODEL` environment variables
   for optional LLM-powered answers
 - **Retrieval-augmented generation (RAG)**: Combine local knowledge base with LLM generation
@@ -240,6 +308,10 @@ This project is ready for deployment to Render as two separate services:
      - `CORS_ORIGINS` = your deployed frontend URL(s), comma-separated
        - Example: `https://your-frontend.onrender.com`
        - For multiple: `https://your-frontend.onrender.com,https://your-custom-domain.com`
+     - `EMPLOYEE_ACCESS_TOKEN` = (optional, keep **unset** for public deployments)
+       - Leave unset/empty to keep employee mode disabled (fail closed, `403`).
+       - Only set this if you have a secure way to distribute the secret to intended
+         users; never commit or expose the value. The public web frontend cannot send it.
 
 ### Frontend (Static Site)
 
