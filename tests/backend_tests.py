@@ -11,8 +11,9 @@ import sys
 import tempfile
 from unittest.mock import patch, MagicMock
 
-# Add the project directory to the path so we can import main
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) or ".")
+# Add the PROJECT ROOT to the path so we can import main (the file that
+# lives one directory above this tests/ folder).
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from main import get_application, load_employee_knowledge
 
